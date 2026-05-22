@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Combustible">
+  <meta name="theme-color" content="#0f1b2d">
+  <title>Cálculo de Combustible</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --bg-main:   #0f1b2d;
+      --bg-card:   #162033;
+      --bg-field:  #0a1220;
+      --bg-result: #1a2640;
+      --gold:      #f0a500;
+      --green:     #2ecc71;
+      --white:     #e8eaf0;
+      --muted:     #8a9bb5;
+      --border:    #2a3a54;
+      --red:       #ff5f57;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg-main);
+      color: var(--white);
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* ── HEADER ── */
+    .header {
+      padding: 14px 18px 12px;
+      border-bottom: 2px solid var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .header-icon { font-size: 28px; }
+    .header-text { display: flex; align-items: baseline; gap: 8px; }
+    .header h1   { font-size: 22px; font-weight: 800; color: var(--gold); }
+    .by-rodri    { font-size: 16px; font-weight: 600; color: var(--muted); }
+
+    /* ── SCROLL ── */
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* ── SECCIÓN ── */
+    .section-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    /* ── TARJETA INPUTS ── */
+    .input-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 16px;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      width: 100%;
+    }
+    .field-row:last-child { border-bottom: none; }
+    .field-label {
+      font-size: 19px;
+      font-weight: 400;
+      color: var(--white);
+      flex: 1;
+    }
+    .field-input {
+      background: var(--bg-field);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      color: var(--white);
+      font-size: 17px;
+      font-weight: 500;
+      padding: 10px 12px;
+      width: 120px;
+      text-align: right;
+      outline: none;
+      -webkit-appearance: none;
+      font-family: inherit;
+      transition: border-color 0.2s;
+    }
+    .field-input:focus { border-color: var(--gold); }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    /* ── FILA 3 BOTONES ── */
+    .btn-row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+    .btn-3 {
+      background: var(--bg-card);
+      color: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.4;
+      -webkit-appearance: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 64px;
+    }
+    .btn-3:active { background: #1e2f48; }
+    .btn-3.gold-border {
+      border-color: var(--gold);
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .btn-3 .btn-icon { font-size: 18px; }
+
+    /* ── BOTÓN CALCULAR GRANDE ── */
+    .btn-calcular {
+      background: var(--gold);
+      color: var(--bg-main);
+      border: none;
+      border-radius: 50px;
+      padding: 20px;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      width: 100%;
+      -webkit-appearance: none;
+      transition: transform 0.1s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.2;
+    }
+    .btn-calcular .arrow { font-size: 18px; font-weight: 400; margin-top: 2px; }
+    .btn-calcular:active { transform: scale(0.97); }
+
+    /* ── ERROR ── */
+    .error-msg {
+      background: rgba(220,50,50,0.15);
+      border: 1px solid rgba(220,50,50,0.4);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      color: #ff7070;
+      display: none;
+      text-align: center;
+    }
+    .error-msg.show { display: block; }
+
+    /* ── RESULTADOS ── */
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+    .result-card {
+      background: var(--bg-result);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 6px;
+      text-align: center;
+    }
+    .result-card.highlight {
+      border: 2px solid var(--green);
+      grid-column: 1 / -1;
+      padding: 16px 12px;
+      border-radius: 14px;
+    }
+    .result-card-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 8px;
+      line-height: 1.3;
+    }
+    .result-card.highlight .result-card-label {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--white);
+    }
+    .result-card-value {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--green);
+      line-height: 1;
+    }
+    .result-card.highlight .result-card-value {
+      font-size: 44px;
+      letter-spacing: -1px;
+      margin-top: 8px;
+    }
+
+    /* ── MODAL CALCULADORA ── */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 9999;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .modal-overlay.show { display: flex; }
+
+    .calc-panel {
+      background: var(--bg-main);
+      border-radius: 20px 20px 0 0;
+      border-top: 2px solid var(--gold);
+      width: 100%;
+      max-width: 420px;
+      padding: 0 0 8px;
+      animation: slideUp 0.25s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to   { transform: translateY(0); }
+    }
+    .calc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .calc-title { font-size: 17px; font-weight: 700; color: var(--gold); }
+    .calc-close {
+      background: #2a0808;
+      color: var(--red);
+      border: none;
+      border-radius: 8px;
+      padding: 7px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .calc-close:active { background: #3d1010; }
+
+    .calc-display {
+      background: var(--bg-card);
+      margin: 10px 14px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      text-align: right;
+    }
+    .calc-expr   { font-size: 12px; color: var(--muted); min-height: 16px; }
+    .calc-result {
+      font-size: 34px;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: -1px;
+      line-height: 1.1;
+      word-break: break-all;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 6px 14px 10px;
+    }
+    .calc-btn {
+      border: none;
+      border-radius: 10px;
+      height: 60px;
+      font-size: 22px;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-appearance: none;
+      transition: transform 0.08s;
+    }
+    .calc-btn:active { transform: scale(0.92); }
+    .calc-btn.num   { background: var(--bg-card); color: var(--white); }
+    .calc-btn.fn    { background: #1a2e48; color: var(--white); }
+    .calc-btn.op    { background: #1a2e48; color: var(--gold); }
+    .calc-btn.equal { background: var(--gold); color: var(--bg-main); }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <div class="header">
+    <span class="header-icon">🛢️</span>
+    <div class="header-text">
+      <h1>Cálculo de Combustible</h1>
+      <span class="by-rodri">by Rodri</span>
+    </div>
+  </div>
+
+  <!-- SCROLL -->
+  <div class="scroll-area">
+
+    <div class="input-card">
+      <div class="field-row">
+        <label class="field-label" for="km">Kilómetros</label>
+        <input type="number" class="field-input" id="km" placeholder="0" min="0" inputmode="decimal">
+      </div>
+      <div class="field-row">
+        <label class="field-label" for="pasajeros">Pasajeros (1–5)</label>
+        <input type="number" class="field-input" id="pasajeros" placeholder="0" min="1" max="5" inputmode="numeric">
+      </div>
+      <div class="field-row">
+        <label class="field-label" for="precio">Precio Combustible (€/L)</label>
+        <input type="number" class="field-input" id="precio" placeholder="0.000" min="0" step="0.001" inputmode="decimal">
+      </div>
+      <div class="field-row">
+        <label class="field-label" for="consumo">Consumo (L/100 km)</label>
+        <input type="number" class="field-input" id="consumo" placeholder="0.0" min="0" step="0.1" inputmode="decimal">
+      </div>
+    </div>
+
+    <!-- FILA 3 BOTONES -->
+    <div class="btn-row-3">
+      <button class="btn-3" onclick="verPrecio()">
+        <span class="btn-icon">🌐</span>
+        Ver Precio Combustible
+      </button>
+      <button class="btn-3" onclick="limpiar()">
+        <span class="btn-icon">↺</span>
+        Limpiar
+      </button>
+      <button class="btn-3 gold-border" onclick="abrirCalc()">
+        <span class="btn-icon">🖩</span>
+        Calculadora
+      </button>
+    </div>
+
+    <!-- BOTÓN CALCULAR GRANDE -->
+    <button class="btn-calcular" onclick="calcular()">
+      CALCULAR IMPORTES
+      <span class="arrow">→</span>
+    </button>
+
+    <div class="error-msg" id="error-msg"></div>
+
+    <div class="section-title">Resultados</div>
+
+    <div class="results-grid">
+      <div class="result-card">
+        <div class="result-card-label">Total Combustible (€)</div>
+        <div class="result-card-value" id="res-comb">–</div>
+      </div>
+      <div class="result-card">
+        <div class="result-card-label">Desgaste Total (€)</div>
+        <div class="result-card-value" id="res-des">–</div>
+      </div>
+      <div class="result-card">
+        <div class="result-card-label">Importe Total (€)</div>
+        <div class="result-card-value" id="res-tot">–</div>
+      </div>
+      <div class="result-card highlight">
+        <div class="result-card-label">Importe por Pasajero (€)</div>
+        <div class="result-card-value" id="res-pas">–</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MODAL CALCULADORA -->
+  <div class="modal-overlay" id="calc-modal" onclick="cerrarCalcFuera(event)">
+    <div class="calc-panel">
+      <div class="calc-header">
+        <span class="calc-title">🖩 Calculadora</span>
+        <button class="calc-close" onclick="cerrarCalc()">SALIR</button>
+      </div>
+      <div class="calc-display">
+        <div class="calc-expr" id="calc-expr"></div>
+        <div class="calc-result" id="calc-result">0</div>
+      </div>
+      <div class="calc-grid">
+        <button class="calc-btn fn"    onclick="cp('C')">C</button>
+        <button class="calc-btn fn"    onclick="cp('±')">±</button>
+        <button class="calc-btn fn"    onclick="cp('%')">%</button>
+        <button class="calc-btn op"    onclick="cp('÷')">÷</button>
+        <button class="calc-btn num"   onclick="cp('7')">7</button>
+        <button class="calc-btn num"   onclick="cp('8')">8</button>
+        <button class="calc-btn num"   onclick="cp('9')">9</button>
+        <button class="calc-btn op"    onclick="cp('×')">×</button>
+        <button class="calc-btn num"   onclick="cp('4')">4</button>
+        <button class="calc-btn num"   onclick="cp('5')">5</button>
+        <button class="calc-btn num"   onclick="cp('6')">6</button>
+        <button class="calc-btn op"    onclick="cp('−')">−</button>
+        <button class="calc-btn num"   onclick="cp('1')">1</button>
+        <button class="calc-btn num"   onclick="cp('2')">2</button>
+        <button class="calc-btn num"   onclick="cp('3')">3</button>
+        <button class="calc-btn op"    onclick="cp('+')">+</button>
+        <button class="calc-btn num"   onclick="cp('0')">0</button>
+        <button class="calc-btn num"   onclick="cp('.')">.</button>
+        <button class="calc-btn fn"    onclick="cp('⌫')">⌫</button>
+        <button class="calc-btn equal" onclick="cp('=')">=</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── COMBUSTIBLE ──────────────────────────────────────
+
+    function focusError(id, msg) {
+      const err = document.getElementById('error-msg');
+      const el  = document.getElementById(id);
+      err.textContent = '⚠️ ' + msg;
+      err.classList.add('show');
+      el.value = '';
+      el.focus();
+    }
+
+    function calcular() {
+      document.activeElement.blur();
+      const km        = parseFloat(document.getElementById('km').value);
+      const pasajeros = parseInt(document.getElementById('pasajeros').value);
+      const precio    = parseFloat(document.getElementById('precio').value);
+      const consumo   = parseFloat(document.getElementById('consumo').value);
+      const err       = document.getElementById('error-msg');
+
+      if (isNaN(km) || km < 1)                               { focusError('km',       'El Valor de los Kilómetros no es correcto'); return; }
+      if (isNaN(pasajeros) || pasajeros < 1 || pasajeros > 5){ focusError('pasajeros','Pasajeros entre 1 y 5');                     return; }
+      if (isNaN(precio) || precio < 0.5)                     { focusError('precio',   'El Valor del Combustible no es correcto');   return; }
+      if (isNaN(consumo) || consumo < 1)                     { focusError('consumo',  'El Valor del Consumo no es correcto');       return; }
+
+      err.classList.remove('show');
+      localStorage.setItem('combustible_precio',  precio);
+      localStorage.setItem('combustible_consumo', consumo);
+
+      const sup = pasajeros <= 2 ? 0.12 : pasajeros <= 4 ? 0.13 : 0.14;
+      const deg = [0, 0.0985, 0.1506, 0.2025, 0.2547, 0.3068][pasajeros];
+      const tc  = precio * consumo * km / 100;
+      const dt  = (tc + sup) * deg;
+      const it  = tc + dt;
+      const pp  = it / pasajeros;
+
+      document.getElementById('res-comb').textContent = tc.toFixed(2);
+      document.getElementById('res-des').textContent  = dt.toFixed(2);
+      document.getElementById('res-tot').textContent  = it.toFixed(2);
+      document.getElementById('res-pas').textContent  = pp.toFixed(2);
+    }
+
+    function limpiar() {
+      document.activeElement.blur();
+      ['km','pasajeros'].forEach(id => document.getElementById(id).value = '');
+      ['res-comb','res-des','res-tot','res-pas'].forEach(id => document.getElementById(id).textContent = '–');
+      document.getElementById('error-msg').classList.remove('show');
+    }
+
+    function verPrecio() {
+      document.activeElement.blur();
+      window.open('https://www.dieselogasolina.com', '_blank');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const p = localStorage.getItem('combustible_precio');
+      const c = localStorage.getItem('combustible_consumo');
+      if (p) document.getElementById('precio').value  = p;
+      if (c) document.getElementById('consumo').value = c;
+    });
+
+    document.querySelectorAll('.field-input').forEach(i =>
+      i.addEventListener('keydown', e => { if (e.key === 'Enter') calcular(); })
+    );
+
+    // ── CALCULADORA ──────────────────────────────────────
+
+    let expr = '';
+
+    function abrirCalc() {
+      document.activeElement.blur();
+      document.getElementById('calc-modal').classList.add('show');
+    }
+
+    function cerrarCalc() {
+      document.getElementById('calc-modal').classList.remove('show');
+      const res = document.getElementById('calc-result').textContent.trim();
+      const val = parseFloat(res);
+      if (!isNaN(val) && val > 0 && res !== '0') {
+        document.getElementById('km').value = val;
+      }
+    }
+
+    function cerrarCalcFuera(e) {
+      if (e.target === document.getElementById('calc-modal')) cerrarCalc();
+    }
+
+    function actualizarDisplay() {
+      document.getElementById('calc-expr').textContent   = expr;
+      document.getElementById('calc-result').textContent = expr || '0';
+    }
+
+    function cp(t) {
+      const mapa = { '÷': '/', '×': '*', '−': '-' };
+      if (t === 'C') {
+        expr = '';
+        document.getElementById('calc-expr').textContent   = '';
+        document.getElementById('calc-result').textContent = '0';
+        return;
+      }
+      if (t === '⌫') {
+        expr = expr.slice(0, -1);
+        actualizarDisplay();
+        return;
+      }
+      if (t === '±') {
+        try {
+          const v = parseFloat(document.getElementById('calc-result').textContent);
+          expr = String(-v);
+          actualizarDisplay();
+        } catch(e) {}
+        return;
+      }
+      if (t === '%') {
+        try {
+          const v = parseFloat(document.getElementById('calc-result').textContent);
+          expr = String(v / 100);
+          actualizarDisplay();
+        } catch(e) {}
+        return;
+      }
+      if (t === '=') {
+        try {
+          let ev = expr;
+          for (const [k, v] of Object.entries(mapa)) ev = ev.replaceAll(k, v);
+          let res = eval(ev);
+          if (Number.isFinite(res)) {
+            res = parseFloat(res.toFixed(10));
+            if (Number.isInteger(res)) res = Math.round(res);
+          } else {
+            res = 'Error';
+          }
+          document.getElementById('calc-expr').textContent   = expr + ' =';
+          document.getElementById('calc-result').textContent = String(res);
+          expr = String(res) === 'Error' ? '' : String(res);
+        } catch(e) {
+          document.getElementById('calc-result').textContent = 'Error';
+          expr = '';
+        }
+        return;
+      }
+      expr += mapa[t] || t;
+      actualizarDisplay();
+    }
+  </script>
+
+</body>
+</html>
